@@ -13,10 +13,13 @@ what it knows, and try to make it forget. `asof` does both.
 | **Auditing** | A recall probe and a set of precautions for any model you can call, a backtest with the remembered items taken out, and date gates for tabular and time-series models. | `asof` |
 
 ```
-git clone https://github.com/jiteshgurav/asof && cd asof
-pip install -e .                    # the audit: numpy, pandas, requests
-pip install -e ".[unlearning]"      # adds torch, transformers, datasets and scikit-learn
+pip install asof-audit                  # the audit: numpy, pandas, requests
+pip install "asof-audit[unlearning]"    # adds torch, transformers, datasets and scikit-learn
 ```
+
+The package is published as `asof-audit` and imported as `asof`. To work on the code or rebuild the paper's tables, clone
+the repository and run `pip install -e ".[dev,unlearning]"`; the commands below that begin with `pip install -e` or `make`
+assume a clone.
 
 Python 3.10 or later.
 
