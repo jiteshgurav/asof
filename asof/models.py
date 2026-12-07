@@ -147,7 +147,7 @@ class MessagesModel:
 
 
 class TransformersModel:
-    """An open-weight causal language model run locally. Needs `transformers` and `torch` (pip install asof[local])."""
+    """An open-weight causal language model run locally. Needs `transformers` and `torch` (pip install "asof-llm[local]")."""
 
     def __init__(self, model_id: str, max_new_tokens: int = 24, system: Optional[str] = None,
                  suffix: Optional[str] = None, device: Optional[str] = None, **load_kwargs: Any) -> None:

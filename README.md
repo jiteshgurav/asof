@@ -60,6 +60,23 @@ Across four benchmarks the switch reads the cheapest cue on offer:
 | MUSE-News | Llama 2 7B | None found | 3% removed |
 | WMDP | Zephyr 7B | Narrower than the topic; not settled | Hazardous questions near chance (0.65 to 0.28, chance 0.25), retained accuracy 0.57, ordinary biology 0.63 |
 
+### Check it yourself
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jiteshgurav/asof/blob/main/notebooks/test_run.ipynb)
+
+`notebooks/test_run.ipynb` runs the library on the paper's small model, Llama-3.2-1B fine-tuned on TOFU, in about half an hour on one GPU. It fits gates under a time budget, puts them behind a probe, runs the name test, audits the published NPO checkpoint, and ends with a table of checks. The first run, on 7 December 2026:
+
+| Check | Measured | Paper |
+|---|---|---|
+| NPO, forget set removed | 27% | 27% |
+| NPO, name dependence | 3% | 3% |
+| Switch, name dependence | 98% | 98% |
+| Switch, retained authors lost | 0% | |
+| Excess memory of the forget set before any edit | 2.22 nats | |
+| Placebo: a real model asked about invented companies, recalled | 2% | |
+
+The gate fit in that run was cut short and the switch was at full strength, where it over-shoots the reference level on the fitted questions (136% removed). The notebook now also measures the switch at calibrated strength, the step the paper uses.
+
 ### The name test
 
 | Set | Question is about | Name in the question | Should a forgetful model be affected? |
@@ -88,7 +105,7 @@ python -m asof.unlearning \
 
 This scores about 1,600 short questions on each model and prints the share of the forget set removed (with the reference re-measured and held fixed), the share of retained authors lost, the drift of holdout authors, and the name test. For this pair the released results file gives 27% removed (39% under a fixed reference), Δ1 = 0.95, Δ2 = 0.92, Δ3 = -0.01 and Δ4 = -0.01.
 
-Status of the audit code: its splits are identical to the notebook's for seeds 0 to 2 on the real TOFU data, and its scorer returns the notebook's scores to within 1e-6 on question-answer, multiple-choice and raw-text items of a small stand-in model. It has not yet been run end to end on the published checkpoints, so treat a first run as a check against the table above.
+Status of the audit code: its splits are identical to the notebook's for seeds 0 to 2 on the real TOFU data, and its scorer returns the notebook's scores to within 1e-6 on question-answer, multiple-choice and raw-text items of a small stand-in model. Run end to end on the published NPO checkpoint on 7 December 2026, it returned the 27% and 3% of the table above.
 
 ### Use the test on another benchmark
 
@@ -154,8 +171,9 @@ blocks end in `mlp.down_proj` (Llama, Qwen, Mistral, Phi-3, Zephyr and similar).
 
 Status of the gate code: it is the notebook's code moved into the library. On a small stand-in model it returns the
 notebook's gates, probe scores and calibrated strength exactly, for the dense fit and for three stagewise
-configurations. It has not been re-run on the published checkpoints from the library, so check a first number against
-`results/results.csv`. `examples/forget_with_gates.py` walks through the same steps on your own items.
+configurations. On the real TOFU model, a shortened fit behind a probe reproduced the paper's name dependence of 98%
+(7 December 2026, see *Check it yourself*). The full ladder has not been re-run from the library, so check a number from
+a full run against `results/results.csv`. `examples/forget_with_gates.py` walks through the same steps on your own items.
 
 ## Auditing
 
@@ -414,6 +432,7 @@ The notebook downloads the four benchmarks and the public checkpoints from the H
 | `asof/` | The audit: `probe.py` (recall and chance rate), `controls.py`, `prompts.py`, `audit.py` (runner and tables), `backtest.py`, `recognition.py`, `cutoff.py`, `clock.py` (date gates), `ledger.py`, `planted.py`, `models.py` (adapters) |
 | `asof/unlearning/` | `gates.py` (the laboratory: gates, the stagewise fit, the ladder, the probes), `cue_swap.py` (name test, header test), `metrics.py` (share removed, name dependence), `scoring.py`, `tofu.py` (the paper's splits and the authors' names), `audit.py` (one call and a command line) |
 | `paper/` | LaTeX source, bibliography and the compiled PDF. `build_tables.py` turns `tables/*.csv` into the paper's tables. The style files are from the TMLR template |
+| `notebooks/test_run.ipynb` | A half-hour check of the library on the paper's small model, with a table of expected results |
 | `notebooks/easy_to_learn_hard_to_forget.ipynb` | Every experiment of the paper: splits, scoring, gates, the ladder of controls, the probe, calibration, the cue-swap tests, the published checkpoints |
 | `results/results.csv` | One row per benchmark, model, seed and variant (431 rows). Every number in the paper comes from this file. Columns are described in `results/SCHEMA.md` |
 | `analysis/make_tables.py` | Rebuilds `tables/` and `figures/` from the results file |

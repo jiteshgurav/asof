@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `notebooks/test_run.ipynb`: a half-hour check of the library on Llama-3.2-1B fine-tuned on TOFU. Its first run reproduced
+  the paper's NPO audit (27% removed, 3% name dependence) and the switch's name dependence of 98%.
+
 ## 0.2.0 (2026-12-07)
 
 The library now covers both halves of the problem: auditing what a model remembers, and unlearning it.
