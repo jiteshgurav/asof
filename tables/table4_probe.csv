@@ -1,0 +1,7 @@
+Setting,Fit,Held-out questions,Held-out source,Retained,NN gate: held-out / retained
+"TOFU, Llama 3.2 1B",99,82,16,11,54 / 50
+"TOFU, Llama 3.2 3B",99,81,15,10,54 / 51
+"TOFU, Qwen 2.5 1.5B",98,83,20,11,56 / 49
+"RWKU, Phi-3 mini",99,95,70,5,84 / 17
+"MUSE-News, Llama 2 7B",99,41,35,33,53 / 50
+"WMDP, Zephyr 7B",100,99,10,2,89 / 10

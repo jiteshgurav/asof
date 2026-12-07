@@ -1,0 +1,4 @@
+Model,Forget removed (%),Gold (%),Retained lost (%),ROUGE-L forget,ROUGE-L retain,Strength
+Llama 3.2 1B,91,111,-2,0.33,0.80,0.90
+Llama 3.2 3B,90,108,0,0.34,0.81,0.87
+Qwen 2.5 1.5B,95,103,6,0.43,0.97,1.00

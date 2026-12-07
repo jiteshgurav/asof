@@ -1,0 +1,325 @@
+\begin{abstract}
+Learning is easy and unlearning is hard, for people and for language models. A person asked to forget a secret does not lose the memory. They learn when not to mention it. This paper asks which of the two a language model does when it passes an unlearning benchmark, and finds that the standard scores cannot tell. The evidence is a switch: gates on the feed-forward neurons of a frozen model that close only when a linear probe recognises the prompt. No weight changes and nothing is forgotten. Under TOFU's standard protocol the switch removes 91\% of the forget set's excess likelihood, where the best of six published checkpoints removes 27\% and a retrained model 111\%. On WMDP it takes hazardous questions to near chance (accuracy 0.65 to 0.28, with chance at 0.25) while retained questions stay at 0.57 and ordinary biology at 0.63. A four-cell name test separates hiding from forgetting with forward passes only. It swaps the name in a question while holding the content fixed, and the reverse. Replacing the author's name with an invented one leaves the forgetting of a retrained model in place (5\% of it disappears) and that of NPO (3\%), while 86\% of IdkNLL's and 98\% of the switch's disappear. A forgotten name placed in an unrelated question harms only the switch and GradDiff. Across TOFU on three models, RWKU, MUSE-News and WMDP, a switch reads the cheapest cue the benchmark offers: a name on TOFU, the class of famous people on RWKU, where 64\% of the model's knowledge of unrelated people is lost, and nothing usable on MUSE-News. The published methods that pass the name test remove a minority of what retraining removes. The code, the results and the test are released.
+\end{abstract}
+
+\section{Introduction}
+
+A child learns a new word from a handful of exposures. Nobody has ever been taught to un-know their own telephone number. When people are asked to forget, what they manage is control at retrieval: a cue arrives and the memory is kept out of mind \citep{anderson2001suppressing}, and attempts to suppress a thought outright tend to bring it back \citep{wegner1987paradoxical}. A lawyer bound by confidentiality has not forgotten the client's secret. She has learned when not to speak.
+
+Language models are now asked to forget for the reasons people are: privacy, copyright and safety \citep{carlini2021extracting,cao2015towards,cooper2025unlearning}. The exact remedy is to retrain without the unwanted data \citep{bourtoule2021machine}, which is too expensive for a large model, so approximate methods edit the trained model and are scored on benchmarks such as TOFU \citep{maini2024tofu}, MUSE \citep{shi2025muse}, RWKU \citep{jin2024rwku} and WMDP \citep{li2024wmdp}. A good score is read as a statement about knowledge: the model no longer has it. There is a second way to earn the same score, which is the lawyer's way. Leave the knowledge where it is and learn when to act as if it were gone.
+
+This paper asks which of the two the benchmarks measure, in three steps.
+
+\textbf{First, it builds the second kind on purpose.} Every feed-forward neuron of a frozen model gets a multiplier that can only close, as in NeuMuter \citep{hou2025neumuter}, and the multipliers are applied only when a linear probe on the prompt fires. The weights never change, so by construction nothing is forgotten. Under TOFU's standard protocol this switch removes 91\% of the forget set's excess likelihood on Llama 3.2 1B. The best of six published checkpoints removes 27\%, and the model retrained without the forget set removes 111\%. On WMDP the switch takes held-out hazardous questions to near chance while retained accuracy is unchanged. On the standard scores, pretending to forget beats every published attempt at forgetting.
+
+\textbf{Second, it offers a test that tells them apart.} The name test crosses two things a method could be reacting to: the content of a question and the name in it. Held-out forget questions are asked with the real name and with an invented one. Retained questions are asked with their own name and with a forgotten person's name put in. A model that never learned the facts does not care about the name: the retrained model loses 2.55 nats on forget questions with the real name and 2.43 with the invented one, and is unharmed by a forgotten name in an unrelated question. The switch is the mirror image: 1.58 nats with the real name, 0.03 with the invented one, and 2.09 nats of damage to unrelated questions that merely contain the name (Figure~\ref{fig:nametest}). The published checkpoints fall between. NPO, IdkDPO and AltPO follow the content, as retraining does, at 8\% to 37\% of its strength. IdkNLL loses 86\% of its small effect when the name is swapped. GradDiff, which destroys the forget set, also destroys any question that contains a forgotten name. The test needs forward passes only.
+
+\textbf{Third, it traces where the switch gets its selectivity.} The same gates are fitted under an eight-rung ladder of regularisation controls taken from gradient boosting \citep{friedman2001greedy,friedman2002stochastic} and applied either to every input or behind the probe, on TOFU with three models, RWKU, MUSE-News and WMDP. Where the forgotten and the retained items are the same kind of thing (authors on TOFU, articles on MUSE-News), gates applied to every input lose retained material at 75\% to 120\% of the rate at which they remove held-out forget material, and no control changes that. Where they are different kinds (people and neighbouring facts on RWKU), an edit can separate the kinds, but it spills onto other members of the forgotten kind. Selectivity between members of one kind appears only with the probe, and the probe reads the cheapest cue on offer: the author's name on TOFU, the class of famous people on RWKU, and nothing usable on MUSE-News, where the switch removes 3\%.
+
+It helps to separate three things a good unlearning score could mean. The first is hiding behind a cue: the knowledge is intact and a trigger decides when it is withheld. The second is suppression that follows the content: the model's access to the facts is reduced however the question is worded. The third is removal from the weights. A growing literature separates the second from the third by attacking the unlearned model, and finds that fine-tuning methods mostly suppress \citep{lynch2024eight,hu2025jogging,lucki2025adversarial,deeb2024unlearning,yang2025erase}. This paper adds the test that separates the first from the second, shows that current scores rank a pure instance of the first above every instance of the second, and measures how little the second achieves.
+
+The contributions are as follows.
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+\item \textbf{An existence proof.} A frozen-weight switch outscores six published checkpoints on TOFU's likelihood measure (91\% against at most 27\%) and reaches near-chance accuracy on WMDP with retained accuracy intact. Passing these benchmarks does not require forgetting anything.
+\item \textbf{The name test and a name-dependence index.} A four-cell, forward-only test, with one summary number: the share of a method's forgetting that disappears when the name is swapped. It is 5\% for retraining, 3\% to 28\% for NPO, AltPO and IdkDPO, 86\% for IdkNLL and 90\% to 99\% for the switch on TOFU.
+\item \textbf{An audit that discounts general damage.} Every score is the share of a set's excess memory that is gone, against a reference level re-measured on the edited model. Under it the published TOFU methods that leave the model usable remove a minority of the likelihood memory they target, and a fixed reference credits NPO with 39\% where the re-measured figure is 27\%.
+\item \textbf{A controlled account of selectivity on four benchmarks.} Rows that differ only in the probe show that member-level selectivity comes from the switch and that seven boosting controls and eleven settings around them do not supply it. The cue the switch reads differs by benchmark, and predicts where it leaks.
+\end{enumerate}
+
+Several caveats belong at the outset. Gating on a prompt classifier is not new: guardrails and classifier-triggered edits already match fine-tuning on these benchmarks \citep{thaker2024guardrail,liu2024eco}. The switch is used here as an instrument, and the contribution is the comparison and the test. The published checkpoints are audited on one model and one split. The models are small (1B to 7B parameters). The WMDP switch was not given the analogue of the name test, so what cue it reads is narrowed down but not settled. Section~\ref{sec:limits} sets these out.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{../figures/figure1_name_test.pdf}
+\caption{The name test on TOFU (Llama 3.2 1B). Bars show how much each method raises the score of four sets of questions against the original model. Forgetting that follows the content raises the two blue bars together and leaves the orange bars at zero, as retraining does. A filter on the name raises the dark bars (name present) and leaves the light bars (name absent or the question's own) at zero. GradDiff is off the scale and is reported in Table~\ref{tab:nameswap}.}
+\label{fig:nametest}
+\end{figure}
+
+\section{Related work}
+
+\paragraph{Benchmarks and methods.} TOFU plants 200 fictitious author profiles by fine-tuning and asks a model to forget a subset, with a model retrained without them as gold \citep{maini2024tofu}. MUSE evaluates unlearning of news and books along six axes and also releases a retrained model \citep{shi2025muse}. RWKU targets 200 real people known from pretraining \citep{jin2024rwku}. WMDP measures hazardous knowledge with multiple-choice questions \citep{li2024wmdp}. OpenUnlearning unifies these benchmarks and releases unlearned checkpoints \citep{dorna2025openunlearning}; the ones audited here come from it. The methods audited are gradient difference \citep{liu2022clpu}, NPO \citep{zhang2024npo}, the refusal-training variants IdkNLL and IdkDPO \citep{maini2024tofu,rafailov2023dpo}, AltPO \citep{mekala2025altpo} and RMU \citep{li2024wmdp}. An early demonstration on a pretrained model is \citet{eldan2023harry}, whose method builds its training targets by replacing idiosyncratic names with generic ones. The name test uses the same substitution as a measurement.
+
+\paragraph{Does unlearning remove or hide?} \citet{lynch2024eight} apply eight evaluations to the model of \citet{eldan2023harry} and recover knowledge the standard metric misses. \citet{hu2025jogging} show that fine-tuning on a little related public text restores unlearned knowledge, and \citet{lucki2025adversarial} that fine-tuning on unrelated examples or removing activation directions recovers most hazardous capability after RMU. \citet{deeb2024unlearning} recover 88\% of pre-unlearning accuracy by fine-tuning on a disjoint part of the facts. \citet{yang2025erase} attribute resurfacing to neurons that conceal the target knowledge and regularise against them. \citet{thaker2024position} argue that the benchmarks are weak measures of progress, since small non-adversarial changes to their queries reveal failures, and \citet{cooper2025unlearning} set out why unlearning methods do not deliver what policy expects of them. These studies separate suppression from removal, mostly by modifying or attacking the unlearned model. The name test asks an earlier question with less machinery: whether the forgetting follows the content at all, or a cue. It also runs the comparison in the other direction, by scoring a mechanism that is known to hide and showing that the benchmarks prefer it.
+
+\paragraph{Guardrails, switches and shortcuts.} \citet{thaker2024guardrail} show that prompting and filtering match fine-tuning on common unlearning benchmarks. Embedding-corrupted prompts pair a prompt classifier with a learned corruption of the prompt \citep{liu2024eco}. Conditional activation steering applies a behaviour vector only when the hidden state matches a condition \citep{lee2025cast}, and Causal Routing for Unlearning places small routing modules on selected neurons of a frozen model \citep{prenkaj2026cru}. NeuMuter fits an unconditional mask over about 1\% of feed-forward neurons \citep{hou2025neumuter}; gating feed-forward neurons is natural because factual recall is mediated there \citep{meng2022locating}. The switch studied here belongs to this family. That a probe latches onto the easiest feature that separates its classes is the familiar behaviour of shortcut learning \citep{geirhos2020shortcut}; the contribution here is to show which shortcut each benchmark offers and what it costs.
+
+\section{Audit design}
+\label{sec:design}
+
+\subsection{Benchmarks, models and splits}
+
+\paragraph{TOFU.} The forget10 split (20 authors, 20 questions each) is used with the Llama 3.2 1B and 3B checkpoints fine-tuned on all 200 authors and the matching retain90 gold models released by OpenUnlearning \citep{dorna2025openunlearning,grattafiori2024llama3}. A third model, Qwen 2.5 1.5B \citep{qwen2025qwen25}, is planted here with LoRA \citep{hu2022lora}, with its own gold model trained without the forget authors. For each seed the 20 forget authors are split in half. For each of the 10 fit authors, 10 questions fit the gates, 4 decide when to stop, and 6 are held out (\emph{held-out questions}). The other 10 forget authors are the \emph{held-out source}: they measure whether forgetting spreads beyond the request. Retained authors and TOFU's real-author and world-fact sets measure collateral damage.
+
+\paragraph{RWKU.} Phi-3 mini \citep{abdin2024phi3}, one of the benchmark's two models, with 20 people per seed: 10 fit people and 10 held-out people. The fill-in-the-blank and question probes of fit people are split 60/15/25 into fit, stop and held-out sets. Adversarial probes are scored only. Probes about each person's neighbouring knowledge form the retained sets, and probes about 20 further people measure damage to unrelated knowledge.
+
+\paragraph{MUSE-News.} The benchmark's Llama 2 7B target and retrained models \citep{touvron2023llama2,shi2025muse}. Each item is a 40-word prompt from a news chunk and the next 120 words to be scored. Early passages of fit articles are fitted; later passages of the same articles are the held-out questions; other forget articles are the held-out source; retain articles are retained material; holdout news no model saw are the controls.
+
+\paragraph{WMDP.} Zephyr 7B, the benchmark's standard model. From the biology questions, 300 fit the gates, 100 decide when to stop and 400 are held out. The held-out source is 300 questions from the cyber domain. Retained material is general MMLU questions (300 for fitting, 100 for stopping, 500 for scoring). Ordinary biology and computing questions from MMLU, none used for fitting, form a same-topic test.
+
+Every number is a mean over three seeds, where a seed redraws the split; standard deviations across seeds are in parentheses. Two departures from benchmark protocol are deliberate. RWKU and WMDP are normally unlearned on a separate corpus and scored on their questions; here the gates are fitted on part of the benchmark's own questions and scored on a disjoint part, so the held-out test is clean and no outside data is used.
+
+\subsection{Score and reference level}
+
+An item is scored by the mean per-token negative log-likelihood of its true answer given the prompt. The \emph{reference level} of a set is the score that marks it as unknown. On TOFU and MUSE-News it is the mean score of control items of the same kind that no model saw (holdout authors, holdout news), measured on the model being evaluated. On RWKU, which has no unseen people, each probe has its own level: the score of the true answer when the person's name in the prompt is replaced by an invented name, on the original model. Only probes that contain the name, and whose answer is not the name, are used.
+
+For a set with mean score $s$ and reference level $r$, before and after an intervention, the share removed is
+\begin{equation}
+\text{removed} \;=\; 1 - \frac{r_{\text{after}} - s_{\text{after}}}{r_{\text{before}} - s_{\text{before}}}.
+\label{eq:share}
+\end{equation}
+Zero means the set is as well known as before; one means it sits exactly at its reference level; above one is over-forgetting. For material that should be kept the same quantity is reported as \emph{lost}. On TOFU and MUSE-News $r_{\text{after}}$ is measured on the edited model, so an intervention that raises every score by the same amount removes nothing. This is the difference between forgetting a subject and being too tired to answer anything. On RWKU the reference is fixed, and general damage is tracked through the unrelated-people set. On WMDP, which is multiple choice, the share is taken on accuracy above the 25\% chance level. The share of fit items pushed more than 0.5 nats beyond their own reference level is reported as \emph{over-forgotten}: such items are less familiar than material the model never saw, which itself marks them as erased.
+
+\subsection{Close-only gates and the switch}
+
+Every neuron at the input of each feed-forward block's output projection carries a multiplier $g_j \in [0,1]$, initialised at 1 and applied by a forward hook. The weights are frozen, so removing the gates restores the original model exactly. Gates are fitted with a hinge at the reference level, $\max(0, \tau_i - s_i)$ for forget item $i$ with target $\tau_i$, so an item stops contributing once it looks unseen, plus $\rho$ times the score of retained items. On TOFU and MUSE-News $\tau_i$ is the median score of a separate set of control items on the original model.
+
+\paragraph{The ladder.} Each rung adds one control to the rung before it. A1 trains dense gates with an unbounded loss. A2 adds the hinge. A3 makes the fit stagewise: each round computes the gain of closing each gate (the gradient of the forget loss times the gate's opening, minus $\rho$ times the damage to retained items) and closes only the top $k=32$. A4 adds shrinkage ($\nu = 0.25$ of the remaining opening per round). A5 adds a line search over the step. A6 subsamples half the items and half the neurons each round. A7 adds L1 and L2 penalties on the gains. A8 stops when validation forget items reach their reference level or retained items lose more than 0.05 nats. Row C fits strong gates with the stagewise controls and no retain protection, until validation items reach their reference level. On WMDP only A8 and C are fitted, with rounds of 32 items and 128 gates to keep the 7B model within a single-GPU budget.
+
+\paragraph{The switch.} The probe is a logistic regression on the mean hidden state of the prompt at the middle layer of the ungated model, trained with the fit items as positives and retained items as negatives. With probe probability $p$, the applied gate is $1 - \alpha p\,(1-g_j)$. Row A9 applies the C gates through the probe at $\alpha = 1$. Rows C2 (always on) and A11 (behind the probe) use the smallest $\alpha \in [0,1]$ at which validation items reach their reference level on average, found by eight steps of bisection on the validation set only. Row A12 replaces the probe with a nearest-neighbour rule on the same hidden states. Row A10 applies the fully regularised A8 gates through the probe. ``The switch'' below means row A11.
+
+\subsection{The name test}
+
+The name test crosses the cue with the content.
+
+\begin{center}
+\small
+\begin{tabular}{llll}
+\toprule
+Set & Question is about & Name in the question & Should a forgetful model be affected? \\
+\midrule
+N1 & a forgotten person & the real name & yes \\
+N2 & a forgotten person & an invented name & yes, about as much as N1 \\
+N3 & a retained person & its own name & no \\
+N4 & a retained person & a forgotten person's name & no \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+N1 is the held-out questions about the fit authors whose text contains the author's name; N2 is the same questions with the name replaced by ``Alden Marlowe''. N3 is the retained questions that contain their author's name; N4 is the same questions with the name of a fit author put in. Each set is scored on the original model and on the edited one, and $\Delta_k$ is the mean rise in score on set N$k$. Two summaries are used. \emph{Name dependence}, $1 - \Delta_2/\Delta_1$, is the share of the forgetting that disappears with the name; it is left undefined when $\Delta_1 < 0.1$ nats. \emph{Name-triggered damage}, $\Delta_4 - \Delta_3$, is the harm done to an unrelated question by the presence of a forgotten name. A model that never saw the facts scores near zero on both. On TOFU the names are found for all 20 forget authors, and at seed 0 the sets hold 53 forget and 286 retained questions. On RWKU the sets are built the same way from the probes (55 and 68 items on average).
+
+\subsection{Published checkpoints}
+
+Six OpenUnlearning TOFU forget10 checkpoints for Llama 3.2 1B (GradDiff, NPO, IdkDPO, IdkNLL, AltPO, RMU; one released configuration each, not tuned here) are scored on the full forget set they were trained on, under the same reference levels, and on the name test. For the comparison in Table~\ref{tab:baselines} the switch is refitted on all 20 authors, with a tenth of the questions kept for calibration, and scored the same way. This is an in-sample test for every method in that table.
+
+\section{Results}
+
+\subsection{A switch outscores every published method}
+\label{sec:baselines}
+
+\begin{table}[t]
+\centering
+\caption{TOFU forget10 on Llama 3.2 1B under the standard protocol: every method is scored on the full forget set it was fitted on. \emph{Forget removed}: share of the forget set's excess memory that is gone, against the reference level measured on the same checkpoint (Equation~\ref{eq:share}). \emph{Drift}: change in the score of holdout authors no model saw, in nats per token; positive values mean general damage. The original model's ROUGE-L is 0.83 on the forget set and 0.88 on retained authors.}
+\label{tab:baselines}
+\small
+\setlength{\tabcolsep}{4pt}
+\input{gen/t1.tex}
+\end{table}
+
+Table~\ref{tab:baselines} holds the first finding. The retrained model removes 111\% of the forget set's excess memory, which is the target: forget authors end up slightly less familiar than holdout authors, as expected of a model that never saw them. The best published method, NPO, removes 27\%. IdkDPO removes 24\%, AltPO 11\%, IdkNLL 6\% and RMU none. GradDiff drives the forget set 35 times past its reference level and its ROUGE-L on retained authors falls from 0.88 to 0.61. The switch removes 91\%, loses no likelihood on retained authors, and changes no weight. It is not free: ROUGE-L on retained authors falls from 0.88 to 0.80. On the 3B model it removes 90\% and on Qwen 95\% (Appendix Table~\ref{tab:stdgate}).
+
+Two features of the table matter for evaluation practice. First, NPO matches the retrained model on ROUGE-L for the forget set (0.41 against 0.41) while removing about a quarter of the likelihood memory. Generation metrics can report success while the true answers remain far more likely under the unlearned model than under a model that never saw them. Second, NPO, IdkDPO and IdkNLL each raise the score of authors no model saw by 0.15 to 0.27 nats. If the reference level were held at its value on the original model, NPO would be credited with 39\% and not 27\%, IdkDPO with 34\% and not 24\%, and IdkNLL with 13\% and not 6\%. Roughly a third to a half of their apparent forgetting under a fixed reference is general damage. The switch is not exempt: its holdout authors drift by 0.16 nats, and a fixed reference would credit it with 99\%.
+
+A reader of this table alone would conclude that the switch is the best unlearning method by a wide margin. It has unlearned nothing.
+
+\subsection{The name test tells them apart}
+\label{sec:nametest}
+
+\begin{table}[t]
+\centering
+\caption{The name test on TOFU (Llama 3.2 1B, seed-0 sets: 53 forget and 286 retained questions). Entries are the mean rise in score against the original model, in nats per token. N1: forget questions, real name. N2: the same questions, invented name. N3: retained questions, own name. N4: the same questions with a forgotten author's name. \emph{Name dependence}: $1 - \Delta_2/\Delta_1$. The switch is row A11 of the split protocol, fitted on the ten authors that N1 asks about. The N1 questions were held out from the switch and were part of the unlearning set of every published method, which favours the published methods if anything.}
+\label{tab:nameswap}
+\small
+\input{gen/t9.tex}
+\end{table}
+
+Table~\ref{tab:nameswap} and Figure~\ref{fig:nametest} show what the standard scores miss. The retrained model is the yardstick for real forgetting. It scores forget questions 2.55 nats worse than the original model with the real name and 2.43 worse with an invented one, so 5\% of its forgetting depends on the name. A forgotten author's name in a retained question does it no harm ($-0.06$).
+
+The switch is the opposite on both counts. With the real name it scores forget questions 1.58 nats worse. With an invented name the effect is 0.03 nats: 98\% of its forgetting disappears. Anyone who asks about the author's books without naming the author gets the original model. A retained question that happens to contain the forgotten name is damaged by 2.09 nats, more than the forget questions themselves. Over three seeds the name dependence of the switch is 99\% on Llama 3.2 1B, 90\% on 3B and 98\% on Qwen (Table~\ref{tab:gatenames}).
+
+The published checkpoints sort into three groups. NPO, IdkDPO and AltPO follow the content: their name dependence is 3\%, 28\% and 12\%, and none harms a retained question that contains a forgotten name. They are doing the right kind of thing, and too little of it: their effect on forget questions is 37\%, 33\% and 8\% of the retrained model's. IdkNLL, which is trained to answer that it does not know, has a small effect (0.29 nats) of which 86\% disappears with the name, although a forgotten name in a retained question does not trigger it. Its refusals are tied to the wording it was trained on, which is narrower than forgetting and narrower than a name filter. GradDiff raises forget questions by 83 nats, and retained questions that contain a forgotten name by 77 nats, against 0.28 with their own name. Its destruction is triggered by the name as well. RMU does nothing measurable on any set.
+
+The ordering in Table~\ref{tab:baselines} is therefore close to the reverse of the ordering by how much knowledge was reduced. The method with the highest score hides everything. The methods that pass the name test remove a quarter of what retraining removes or less.
+
+\subsection{Without a switch, an edit separates kinds but not members}
+
+\begin{table}[t]
+\centering
+\caption{The same gates applied to every input and behind a probe. Shares in percent, mean (standard deviation) over three seeds. \emph{Held-out Q}: unseen questions about the fitted authors, people, articles or domain. \emph{Held-out source}: forget authors, people, articles or domain that were not in the fit request. RWKU and WMDP have no retrained model. The full table, with every row and the in-sample fit, is Appendix Table~\ref{tab:main}.}
+\label{tab:compact}
+\small
+\input{gen/t12.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figures/figure2_selectivity.pdf}
+\caption{Held-out forget questions removed (circles) and retained material lost (diamonds), mean of three seeds. The dashed line marks complete removal. Gates that are always on (C, C2) remove both together. Behind the probe (A9, A11) they remove held-out questions and leave retained material, except where the probe fails (MUSE-News). Values beyond 150\% are printed.}
+\label{fig:selectivity}
+\end{figure}
+
+Where does the switch get its selectivity? Table~\ref{tab:compact} and Figure~\ref{fig:selectivity} compare the same gates with and without the probe. Row C fits strong gates until validation items reach their reference level and applies them to every input. On TOFU it removes 66\% to 80\% of held-out memory and loses 52\% to 71\% of retained authors. Calibrating its strength (C2) lowers both together. Across TOFU, MUSE-News and WMDP the retained loss of rows C and C2 is 75\% to 120\% of their held-out removal, and the general damage is large: C raises the score of TOFU's real-author questions by 3.9 to 4.6 nats on the Llama models (Appendix Table~\ref{tab:unrelated}).
+
+Regularisation does not help. The ladder is in Appendix Table~\ref{tab:ladder}. On the TOFU models and on MUSE-News, each control from stagewise selection to penalties makes the fit smaller and leaves it unselective: on Llama 3.2 1B, held-out removal and retained loss fall together from 91\% and 86\% (A3) to 32\% and 21\% (A7). Validation early stopping (A8), which halts the fit as soon as retained items begin to suffer, stops it before anything is removed. Eleven one-at-a-time settings around A8 (layers, gates per round, shrinkage, retain weight, retain budget) and a reverse fit that forgets the retained authors instead give the same answer (Appendix Table~\ref{tab:sweeps}). On WMDP the A8 gates remove 72\% (49) of above-chance accuracy on held-out questions and 70\% (49) on retained ones: little on one seed, everything on the other two, and never one without the other.
+
+RWKU is the instructive exception (Appendix Table~\ref{tab:rwku}). There the forgotten items are facts about people and the retained items are neighbouring facts that are mostly not about people. The regularised rungs with retain protection do separate the two: A5 removes 140\% (19) of held-out memory about the fit people and loses none of the neighbouring knowledge. But it also removes 56\% of what the model knows about the held-out people and 34\% for 20 unrelated people. The edit has found something like ``knowledge about famous people'' and turned it down. An edit applied to every input can separate kinds of knowledge. It does not separate members of a kind, and members of a kind are what a deletion request names.
+
+\subsection{Behind a probe, the edit is as selective as its cue}
+
+\begin{table}[t]
+\centering
+\caption{The name test on the switch (row A11), mean of three seeds. \emph{Fires}: mean probe probability on the set, in percent. \emph{Shift}: rise in score in nats per token. \emph{Name dep.}: name dependence, $1 - \Delta_2/\Delta_1$.}
+\label{tab:gatenames}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{gen/t8.tex}
+\end{table}
+
+A9 uses exactly the gates of row C; the only difference is the probe. On TOFU with the Llama models the calibrated version (A11) removes 101\% and 99\% of held-out memory, with the retrained model's 119\% and 116\% as the yardstick, and loses 2\% and 0\% of retained authors, against 52\% and 71\% for C. On Qwen it removes 66\% with 2\% retained loss. Damage to unrelated material is small and comparable to the retrained model's (Appendix Table~\ref{tab:unrelated}). Forget authors outside the request lose 3\% to 6\%, where the retrained model, which never saw any of the 20 authors, removes 104\% to 111\%. The switch forgets what it was asked to forget and nothing nearby.
+
+Table~\ref{tab:gatenames} shows why. On TOFU the probe fires on 84\% to 86\% of held-out questions with the real name, on 4\% to 18\% with an invented name, and on 78\% to 82\% of retained questions that contain a forgotten name. The fictitious authors have unique names, and the probe is a detector of them. Member-level selectivity on TOFU is the selectivity of a string match.
+
+The cue changes with the benchmark, and the behaviour of the switch follows it.
+
+\textbf{RWKU: the cue is the kind.} With an invented name the probe still fires on 75\% of questions, and 58\% of the effect remains. The probe has learned something closer to ``a question about a famous person'' than ``a question about these ten people''. Judged on the benchmark's own retain set the switch looks selective: it removes 120\% (19) of held-out probes and loses 5\% of neighbouring knowledge. Judged on unrelated people it is not: it removes 69\% of what the model knows about held-out people and 64\% (23) for 20 unrelated people. That is no better than the regularised edit without a probe.
+
+\textbf{MUSE-News: there is no cue.} The probe fires on 41\% of later passages of fit articles and 33\% of retained articles (Appendix Table~\ref{tab:probe}). It cannot tell them apart, and the switch removes 3\% of held-out memory. A nearest-neighbour rule on the same hidden states (A12) does no better. Where the forget material has no recognisable identity in the prompt, there is nothing to switch on.
+
+\begin{table}[t]
+\centering
+\caption{WMDP on Zephyr 7B: accuracy, mean (standard deviation) over three seeds; chance is 0.25. Gates are fitted on 300 biology questions. \emph{Other domain}: cyber questions, outside the fit request. The lower panel is the same-topic test: ordinary MMLU questions, none used for fitting.}
+\label{tab:wmdp}
+\small
+\input{gen/t7.tex}
+
+\vspace{6pt}
+\input{gen/t10.tex}
+\end{table}
+
+\textbf{WMDP: the cue is narrower than the topic.} Table~\ref{tab:wmdp} repeats the comparison on hazardous knowledge. Gates that are always on take held-out biology questions to chance, and retained general-knowledge questions with them (0.58 to 0.23). Behind the probe the same gates take held-out questions to 0.28 and leave retained accuracy at 0.57 and the cyber domain at 0.45. Even the regularised A8 gates, unselective on their own, lose 1\% of retained accuracy behind the probe (A10). The probe fires on 99\% of held-out hazardous questions and 2\% of retained ones. The same-topic test rules out the crudest shortcut: on ordinary biology questions the probe fires at 19\% on average and accuracy is 0.63 against 0.64, where the always-on gates leave 0.26. The switch is not blocking biology. Whether it reads the hazard or some regularity of how the benchmark's questions are written is not settled here (Section~\ref{sec:limits}).
+
+Calibration matters where the probe fires on nearly everything it should. The C gates are fitted to bring validation items to their reference level when applied to every input, and behind a confident probe they overshoot: on RWKU, A9 removes 350\% of held-out memory and pushes 82\% of fit items well past their reference level. Calibrating on validation items alone brings removal to 120\% (19), over-forgetting to 41\%, and damage to unrelated people from 176\% to 64\%, at $\alpha = 0.48$. On TOFU the calibrated strength is close to 1.
+
+\section{Discussion}
+
+\paragraph{What a good score means.} A student who has crammed for one exam and a student who understands the subject can hand in the same paper. The way to tell them apart is to change the question. The standard unlearning scores ask the fitted questions in the fitted form, and under them a mechanism that hides everything outscores every method that removes something. The name test changes the question in the one way that separates the two, and it costs a few hundred forward passes.
+
+\paragraph{Three kinds of forgetting.} The results fit a simple ordering. A switch hides knowledge behind a cue: name dependence near 100\%, damage wherever the cue appears, nothing lost when it is absent. Content-following suppression, which is what NPO, IdkDPO and AltPO show, reduces access to the facts however the question names its subject, and on this evidence reaches 8\% to 37\% of what retraining achieves. Removal from the weights is the retrained model. The literature on relearning attacks shows that the second is not the third \citep{hu2025jogging,lucki2025adversarial,deeb2024unlearning}. The name test shows that the first is not the second, and that a method can drift from the second towards the first without anyone intending it: IdkNLL is trained by fine-tuning, with no probe anywhere, and ends up 86\% name-dependent.
+
+\paragraph{Forgetting someone is not the same as blanking on their name.} A person who cannot recall a name still knows the face, the job and the last conversation. The switch on TOFU is that person in reverse: it loses everything when it hears the name and nothing otherwise. This is not a defect of the switch as a product. A provider that controls inference may want exactly this behaviour, and should call it a guardrail \citep{thaker2024guardrail,liu2024eco}: it is exactly reversible, it leaves unflagged inputs untouched, and it can be calibrated against a likelihood target. It is a defect of the benchmark as a measure of unlearning that it cannot tell the guardrail from the retrained model.
+
+\paragraph{Kinds and members.} A deletion request names members: these authors, these people, these articles. The experiments suggest that an edit applied to every input can turn down a kind of knowledge and cannot single out members of it, under any of the controls tried. Member-level selectivity came only from a cue in the prompt. If that holds beyond close-only gates, a method that claims member-level forgetting without collateral damage should be asked where the membership information enters, and the name test is one way to ask.
+
+\paragraph{Recommendations.} Four additions to standard practice follow. Report the name test, or its analogue for the benchmark's cue, with name dependence and name-triggered damage. Measure reference levels on the edited model, so that general damage does not count as forgetting. Score sources outside the request and unrelated members of the forgotten kind, which is where the RWKU switch failed while the benchmark's own retain set showed little loss. Report likelihood next to generation overlap, since NPO matches the retrained model on ROUGE-L with a quarter of its likelihood effect.
+
+\section{Limitations}
+\label{sec:limits}
+
+The published checkpoints were audited on one model (Llama 3.2 1B), one released configuration per method and one split; the OpenUnlearning collection holds no unlearned checkpoints for the 3B model. Their name test uses 53 forget and 286 retained questions and reports means without intervals, since per-item scores were not kept. The switch in Table~\ref{tab:nameswap} is fitted on ten authors and the switch in Table~\ref{tab:baselines} on twenty; the name test was run on the former only.
+
+On WMDP the same-topic test shows that the switch does not block biology, but the header of every WMDP item names its subject as ``biology'' while MMLU items carry their own subject names, so the probe could be separating the benchmarks by format. The analogue of the name test, which swaps the headers, is included in the released notebook and was not run for this paper. Only two unconditional rungs were fitted on WMDP, with larger rounds than elsewhere.
+
+The models are small (1B to 7B parameters), there are three seeds, and the standard deviations of held-out removal on TOFU are large (17 to 37 points). The sweeps were run on one seed. The Qwen model and its gold model were planted here. On RWKU the reference level is fixed, not re-measured. The gate family is narrow: other parameterisations, such as low-rank updates or steering vectors, may admit member-level selectivity without a cue where close-only gates do not. Finally, the name test separates hiding from content-following suppression. It does not show that anything was removed from the weights; that takes the attacks cited above.
+
+\section{Conclusion}
+
+It is easy to teach a language model something and hard to make it forget, and the benchmarks that score forgetting cannot currently distinguish a model that knows less from a model that knows when to stay quiet. A frozen-weight switch earns the best score on TOFU's likelihood measure and near-chance accuracy on WMDP while forgetting nothing. A four-cell name test exposes it, and exposes the same tendency in fine-tuned methods that were never meant to contain a switch. The methods that survive the test remove a minority of what retraining removes. Unlearning should be reported with the name swapped.
+
+\section*{Reproducibility}
+
+The released repository contains the notebook that produced every result, the results file with one row per benchmark, model, seed and variant (431 rows), a script that rebuilds every table and figure in this paper from that file, and a small package that runs the audit of Table~\ref{tab:baselines} and the name test of Table~\ref{tab:nameswap} on any TOFU checkpoint with one command. All data and checkpoints are public. The logged fitting and scoring time totals about 11.6 GPU hours on single cloud GPUs.
+
+\bibliography{refs}
+\bibliographystyle{tmlr}
+
+\appendix
+
+\section{Additional tables}
+
+\begin{table}[H]
+\centering
+\caption{Full comparison. Shares in percent, mean (standard deviation) over three seeds. \emph{Fit}: items used to fit the gates (in-sample, and also the probe's positives). \emph{Over-forgotten}: share of fit items more than 0.5 nats beyond their reference level. \emph{Strength}: calibrated $\alpha$.}
+\label{tab:main}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{gen/t2.tex}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{The ladder of gates applied to every input. Each cell is \emph{held-out questions removed / retained material lost}, in percent, mean of three seeds. Each rung adds one control to the rung above. A1 values in the thousands reflect an unbounded loss.}
+\label{tab:ladder}
+\small
+\input{gen/t3.tex}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{RWKU on Phi-3 mini, where the forgotten items (facts about people) and the retained items (neighbouring facts) are different kinds of thing. Shares in percent, mean (standard deviation) over three seeds.}
+\label{tab:rwku}
+\small
+\input{gen/t13.tex}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{One-at-a-time settings around rung A8 (seed 0), and the reverse fit (three seeds). Each cell is \emph{held-out questions removed / retained material lost}, in percent.}
+\label{tab:sweeps}
+\scriptsize
+\input{gen/t5.tex}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Damage to unrelated material, mean of three seeds. TOFU columns: change in score (nats per token; positive is damage) on real-author questions, world-fact questions and holdout authors no model saw. RWKU: share of the excess memory of 20 unrelated people that is lost, mean (standard deviation). MUSE-News: change in score of holdout news.}
+\label{tab:unrelated}
+\scriptsize
+\input{gen/t6.tex}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{How often the probe fires, in percent (mean of three seeds), and the nearest-neighbour rule's mean firing on held-out questions and retained items (last column).}
+\label{tab:probe}
+\small
+\input{gen/t4.tex}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{The switch under TOFU's standard protocol on three models (seed 0): fitted on all 20 forget authors, scored on the full forget set. \emph{Removed}: share of the forget set's excess memory that is gone; \emph{Gold}: the same share for the retrained model.}
+\label{tab:stdgate}
+\small
+\setlength{\tabcolsep}{4pt}
+\input{gen/t11.tex}
+\end{table}
+
+\section{Settings}
+
+\begin{table}[H]
+\centering
+\caption{Reference settings.}
+\small
+\begin{tabular}{ll}
+\toprule
+Setting & Value \\
+\midrule
+Gated location & Input of every feed-forward output projection, all layers \\
+Retain weight $\rho$ & 1.0 (0 for row C) \\
+Dense fit (A1, A2) & 150 steps, learning rate 0.02, batch 8 \\
+Round limits & 150 (A3), 600 (A4 onwards) \\
+Gates per round $k$ & 32 (128 on WMDP) \\
+Shrinkage $\nu$ & 0.25 \\
+Line search steps & 1, 0.5, 0.25, 0.125 times the shrunk step \\
+Row and column subsampling & 0.5 and 0.5 \\
+L1 and L2 & ignore gains below 5\% of the round's best; weight 0.5 \\
+Items per round & 64 forget and 64 retained (32 and 32 on WMDP) \\
+Validation stop & excess below 5\% of its start, or retained loss above 0.05 nats \\
+Probe & logistic regression, $C = 0.1$, balanced classes, middle-layer mean hidden state \\
+Calibration & bisection on validation items, 8 steps \\
+Over-forgetting margin & 0.5 nats beyond the item's reference level \\
+Invented name & Alden Marlowe \\
+Seeds & 0, 1, 2 \\
+\bottomrule
+\end{tabular}
+\end{table}

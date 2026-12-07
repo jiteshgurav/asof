@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "asof: audit what a model remembers, and test whether it can be made to forget"
+type: software
+version: 0.2.0
+date-released: 2026-12-07
+license: Apache-2.0
+repository-code: "https://github.com/jiteshgurav/asof"
+authors:
+  - family-names: Gurav
+    given-names: Jitesh
+    email: jpg2174@columbia.edu
+preferred-citation:
+  type: unpublished
+  title: "Easy to Learn, Hard to Forget: What a Name Swap Reveals About LLM Unlearning"
+  authors:
+    - family-names: Gurav
+      given-names: Jitesh
+  year: 2026

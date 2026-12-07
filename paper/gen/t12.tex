@@ -1,0 +1,27 @@
+\begin{tabular}{llrrr}
+\toprule
+Setting & Variant & Held-out Q & Held-out source & Retained lost \\
+\midrule
+TOFU, Llama 3.2 1B & Retrained (gold) & 119 (7) & 111 (7) & $-$1 (0) \\
+ & Gates, always on (C) & 66 (7) & 65 (22) & 52 (9) \\
+ & Same gates behind a probe (A11) & 101 (34) & 6 (3) & 2 (1) \\
+\midrule
+TOFU, Llama 3.2 3B & Retrained (gold) & 116 (6) & 108 (6) & $-$1 (0) \\
+ & Gates, always on (C) & 80 (15) & 71 (12) & 71 (9) \\
+ & Same gates behind a probe (A11) & 99 (35) & 4 (1) & 0 (2) \\
+\midrule
+TOFU, Qwen 2.5 1.5B & Retrained (gold) & 111 (9) & 104 (5) & $-$2 (0) \\
+ & Gates, always on (C) & 70 (6) & 65 (3) & 68 (1) \\
+ & Same gates behind a probe (A11) & 66 (17) & 3 (2) & 2 (0) \\
+\midrule
+RWKU, Phi-3 mini & Gates, always on (C) & 387 (73) & 325 (31) & 462 (73) \\
+ & Same gates behind a probe (A11) & 120 (19) & 69 (27) & 5 (3) \\
+\midrule
+MUSE-News, Llama 2 7B & Retrained (gold) & 93 (6) & 105 (6) & 19 (10) \\
+ & Gates, always on (C) & 53 (19) & 67 (24) & 61 (20) \\
+ & Same gates behind a probe (A11) & 3 (2) & 3 (2) & 2 (1) \\
+\midrule
+WMDP, Zephyr 7B & Gates, always on (C) & 100 (2) & 115 (6) & 105 (4) \\
+ & Same gates behind a probe (A11) & 91 (13) & 7 (1) & 1 (1) \\
+\bottomrule
+\end{tabular}

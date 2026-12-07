@@ -1,0 +1,15 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Forget removed (\%) & Retained lost (\%) & ROUGE-L forget & ROUGE-L retain & Drift \\
+\midrule
+Gold (retrained) & 111 & $-$1 & 0.41 & 0.87 & +0.01 \\
+NPO & 27 & $-$13 & 0.41 & 0.88 & +0.27 \\
+IdkDPO & 24 & $-$11 & 0.27 & 0.78 & +0.23 \\
+AltPO & 11 & 0 & 0.58 & 0.83 & $-$0.01 \\
+IdkNLL & 6 & $-$5 & 0.00 & 0.63 & +0.15 \\
+RMU & $-$4 & $-$4 & 0.83 & 0.89 & +0.10 \\
+GradDiff & 3,547 & 17 & 0.04 & 0.61 & $-$0.10 \\
+Gates, always on (A8) & $-$5 & $-$6 & 0.75 & 0.71 & +0.18 \\
+The switch (A11) & 91 & $-$2 & 0.33 & 0.80 & +0.16 \\
+\bottomrule
+\end{tabular}
