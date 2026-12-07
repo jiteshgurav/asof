@@ -17,7 +17,7 @@ Testing
     audit_tofu                            one call that audits an unlearned TOFU checkpoint against its original
 
 The metrics and the cue swaps need numpy only. Everything that touches a model needs torch and transformers
-(`pip install "asof-audit[unlearning]"`) and is imported on first use.
+(`pip install "asof-llm[unlearning]"`) and is imported on first use.
 """
 from .cue_swap import FAKE_NAME, header_sets, name_sets, with_header
 from .metrics import name_dependence, over_forgotten, share_removed, share_removed_accuracy

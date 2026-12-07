@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "asof-audit"
+name = "asof-llm"
 version = "0.2.0"
 description = "Audit what a model remembers and test whether it can be made to forget: look-ahead audits and unlearning tests for language models."
 readme = "README.md"

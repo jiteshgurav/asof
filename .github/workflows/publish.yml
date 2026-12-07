@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/asof-audit
+      url: https://pypi.org/p/asof-llm
     permissions:
       id-token: write
     steps:
