@@ -2,8 +2,6 @@
 
 **Audit what a model remembers, and test whether it can be made to forget.**
 
-Jitesh Gurav · [Paper (PDF)](https://github.com/jiteshgurav/asof/blob/main/paper/easy_to_learn_hard_to_forget.pdf)
-
 A model that already knows the answer cannot be tested on the past. There are two things to do about that: measure
 what it knows, and try to make it forget. `asof` does both.
 
